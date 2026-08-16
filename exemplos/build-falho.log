@@ -1,0 +1,25 @@
+[2026-08-16 09:14:02] Starting CI pipeline for commit a3f9e21
+[2026-08-16 09:14:03] Installing dependencies...
+[2026-08-16 09:14:18] Dependencies installed successfully
+[2026-08-16 09:14:19] Running test suite...
+[2026-08-16 09:14:22] test_user_creation ... ok
+[2026-08-16 09:14:22] test_user_login ... ok
+[2026-08-16 09:14:25] test_database_connection ... FAILED
+
+======================================================================
+FAIL: test_database_connection (tests.test_db.DatabaseTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_db.py", line 42, in test_database_connection
+    conn = psycopg2.connect(DATABASE_URL, connect_timeout=3)
+  File "/usr/local/lib/python3.11/site-packages/psycopg2/__init__.py", line 122, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+psycopg2.OperationalError: connection to server at "db.internal" (10.0.4.12), port 5432 failed: Connection timed out
+	Is the server running on that host and accepting TCP/IP connections?
+
+----------------------------------------------------------------------
+Ran 12 tests in 3.891s
+
+FAILED (failures=1)
+[2026-08-16 09:14:25] Test suite failed with exit code 1
+[2026-08-16 09:14:25] Pipeline aborted
