@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Le um arquivo de log (build/CI/aplicacao) e usa a API da Claude pra
-triagem: causa provavel, severidade e sugestao de correcao.
+Reads a log file (build/CI/application) and uses the Claude API to
+triage it: likely cause, severity, and suggested fix.
 """
 import argparse
 import os
@@ -9,61 +9,61 @@ import sys
 
 import anthropic
 
-MODELO = "claude-sonnet-5"
+MODEL = "claude-sonnet-5"
 
-SYSTEM_PROMPT = """Voce e um engenheiro de DevOps senior fazendo triagem de log de erro.
+SYSTEM_PROMPT = """You are a senior DevOps engineer triaging an error log.
 
-Dado um trecho de log (build, CI/CD, ou aplicacao em producao), responda em portugues, em markdown, com exatamente essa estrutura:
+Given a log excerpt (build, CI/CD, or production application), respond in English, in markdown, with exactly this structure:
 
-## Causa provavel
-(1-3 frases, direto ao ponto)
+## Likely cause
+(1-3 sentences, straight to the point)
 
-## Severidade
-(Baixa / Media / Alta / Critica, com uma linha justificando)
+## Severity
+(Low / Medium / High / Critical, with one line justifying it)
 
-## Sugestao de correcao
-(passos concretos e acionaveis, nao genericos)
+## Suggested fix
+(concrete, actionable steps, not generic advice)
 
-## Confianca
-(Alta / Media / Baixa - o quanto o log tem informacao suficiente pra ter certeza do diagnostico)
+## Confidence
+(High / Medium / Low - how much information the log has to be confident about the diagnosis)
 
-Se o log nao tiver informacao suficiente pra diagnosticar com confianca, diga isso explicitamente na secao de Confianca e liste que informacao adicional ajudaria."""
+If the log doesn't have enough information to diagnose confidently, say so explicitly in the Confidence section and list what additional information would help."""
 
 
-def triar_log(texto_log: str) -> str:
+def triage_log(log_text: str) -> str:
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:
-        print("Erro: variavel de ambiente ANTHROPIC_API_KEY nao encontrada.", file=sys.stderr)
+        print("Error: ANTHROPIC_API_KEY environment variable not found.", file=sys.stderr)
         sys.exit(1)
 
-    cliente = anthropic.Anthropic(api_key=api_key)
+    client = anthropic.Anthropic(api_key=api_key)
 
-    resposta = cliente.messages.create(
-        model=MODELO,
+    response = client.messages.create(
+        model=MODEL,
         max_tokens=800,
         system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": f"Log:\n\n```\n{texto_log}\n```"}],
+        messages=[{"role": "user", "content": f"Log:\n\n```\n{log_text}\n```"}],
     )
 
-    blocos_texto = [bloco.text for bloco in resposta.content if bloco.type == "text"]
-    return "\n".join(blocos_texto)
+    text_blocks = [block.text for block in response.content if block.type == "text"]
+    return "\n".join(text_blocks)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Triagem de log de erro usando IA (Claude).")
-    parser.add_argument("log_path", help="Caminho pro arquivo de log a analisar")
+    parser = argparse.ArgumentParser(description="AI-powered error log triage (Claude).")
+    parser.add_argument("log_path", help="Path to the log file to analyze")
     args = parser.parse_args()
 
     if not os.path.isfile(args.log_path):
-        print(f"Arquivo nao encontrado: {args.log_path}", file=sys.stderr)
+        print(f"File not found: {args.log_path}", file=sys.stderr)
         sys.exit(1)
 
     with open(args.log_path, "r", encoding="utf-8", errors="ignore") as f:
-        texto_log = f.read()
+        log_text = f.read()
 
-    print(f"Analisando '{args.log_path}' ({len(texto_log)} caracteres)...\n", file=sys.stderr)
-    diagnostico = triar_log(texto_log)
-    print(diagnostico)
+    print(f"Analyzing '{args.log_path}' ({len(log_text)} characters)...\n", file=sys.stderr)
+    diagnosis = triage_log(log_text)
+    print(diagnosis)
 
 
 if __name__ == "__main__":

@@ -1,47 +1,49 @@
+🇧🇷 [Leia em português](README.pt-BR.md)
+
 # ai-log-triage
 
-CLI que lê um log de erro (build, CI/CD, ou aplicação) e usa a API da Claude pra fazer uma triagem automática: causa provável, severidade, sugestão de correção e o quanto o modelo confia no próprio diagnóstico.
+CLI that reads an error log (build, CI/CD, or application) and uses the Claude API to auto-triage it: likely cause, severity, suggested fix, and how confident the model is in its own diagnosis.
 
-## Por que esse projeto existe
+## Why this project exists
 
-Como estagiário de Infraestrutura de TI, boa parte do trabalho é interpretar log de erro rápido pra saber por onde começar. Esse projeto automatiza a primeira leitura — não substitui investigar de verdade, mas corta o tempo de "por onde eu começo" de um log grande e ruidoso.
+As an IT Infrastructure intern, a good chunk of the work is reading error logs quickly to figure out where to start. This project automates that first pass — it doesn't replace real investigation, but it cuts down the "where do I even begin" time on a large, noisy log.
 
-## Como funciona
+## How it works
 
-Manda o conteúdo do log inteiro pra Claude com um system prompt que fixa o formato da resposta (causa provável / severidade / correção / confiança) e pede honestidade: se o log não tiver informação suficiente, o modelo é instruído a dizer isso explicitamente em vez de inventar um diagnóstico confiante.
+Sends the full log content to Claude with a system prompt that pins down the response format (likely cause / severity / fix / confidence) and asks for honesty: if the log doesn't have enough information, the model is instructed to say so explicitly instead of inventing a confident diagnosis.
 
-## Uso
+## Usage
 
 ```bash
-export ANTHROPIC_API_KEY="sua-chave"
+export ANTHROPIC_API_KEY="your-key"
 pip install anthropic
-python3 triage.py caminho/do/log.txt
+python3 triage.py path/to/log.txt
 ```
 
-## Exemplo real (log de CI com falha de conexão de banco)
+## Real example (CI log with a database connection failure)
 
-Log de entrada: [`exemplos/build-falho.log`](./exemplos/build-falho.log) — falha de teste com `psycopg2.OperationalError: connection timed out`.
+Input log: [`examples/build-failure.log`](./examples/build-failure.log) — a failing test with `psycopg2.OperationalError: connection timed out`.
 
-Saída real do modelo:
+Real model output:
 
-> ## Causa provavel
-> O teste `test_database_connection` falhou porque a conexão TCP com o host `db.internal` (10.0.4.12:5432) atingiu timeout de 3 segundos. Isso indica que o serviço de banco de dados (Postgres) não está acessível a partir do ambiente de CI — provavelmente o container/serviço de banco não subiu, não está na mesma rede, ou há bloqueio de firewall/security group entre o runner e o host `db.internal`.
+> ## Likely cause
+> The `test_database_connection` test failed because the TCP connection to host `db.internal` (10.0.4.12:5432) hit a 3-second timeout. This indicates the database service (Postgres) isn't reachable from the CI environment — likely the database container/service never came up, isn't on the same network, or there's a firewall/security group blocking traffic between the runner and `db.internal`.
 >
-> ## Severidade
-> **Alta** — o pipeline está bloqueando merges/deploys (abortou com exit code 1), mas o problema é de infraestrutura de teste, não de lógica de código, então não indica bug em produção.
+> ## Severity
+> **High** — the pipeline is blocking merges/deploys (aborted with exit code 1), but the issue is test infrastructure, not application logic, so it doesn't indicate a production bug.
 >
-> ## Sugestao de correcao
-> 1. Verificar se o serviço de banco está definido e saudável no pipeline de CI (health check antes da suíte rodar).
-> 2. Confirmar resolução de DNS/rede de `db.internal` a partir do runner.
-> 3. Checar a variável `DATABASE_URL` usada nos testes.
-> 4. Aumentar temporariamente o `connect_timeout` só pra diagnóstico.
-> 5. Revisar logs do orquestrador de CI no mesmo intervalo de tempo.
+> ## Suggested fix
+> 1. Check that the database service is defined and healthy in the CI pipeline (health check before the suite runs).
+> 2. Confirm DNS/network resolution of `db.internal` from the runner.
+> 3. Check the `DATABASE_URL` variable used in the tests.
+> 4. Temporarily increase `connect_timeout` just for diagnosis.
+> 5. Review the CI orchestrator's logs for the same time window.
 >
-> ## Confianca
-> **Media** — o erro de conexão é claro, mas o log não mostra se o serviço de banco chegou a subir.
+> ## Confidence
+> **Medium** — the connection error is clear, but the log doesn't show whether the database service ever came up.
 
-## Limitações
+## Limitations
 
-- Qualidade do diagnóstico depende inteiramente da qualidade/completude do log — log truncado ou sem stack trace gera diagnóstico de baixa confiança (por isso a seção "Confiança" existe).
-- Sem integração direta com sistemas de CI (GitHub Actions, GitLab CI) ainda — hoje roda sobre um arquivo de log já exportado.
-- Custo de API por chamada (não cacheia nem faz batch de múltiplos logs).
+- Diagnosis quality depends entirely on the log's quality/completeness — a truncated log or one without a stack trace produces a low-confidence diagnosis (that's why the "Confidence" section exists).
+- No direct integration with CI systems (GitHub Actions, GitLab CI) yet — today it runs against an already-exported log file.
+- API cost per call (no caching or batching of multiple logs).
